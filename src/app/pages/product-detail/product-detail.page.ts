@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../../services/product.services';
 import { Product } from '../../models/product.model';
@@ -22,6 +22,7 @@ export class ProductDetailPage implements OnInit {
     private cartService: CartService,
     private router: Router,
     private animationCtrl: AnimationController,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
@@ -33,10 +34,12 @@ export class ProductDetailPage implements OnInit {
       this.productService.getProductById(this.productId).subscribe({
         next: (product) => {
           this.product = product;
+          this.cdr.markForCheck();
         },
         error: (error) => {
           console.error('Gagal mengambil detail produk:', error);
           this.product = undefined;
+          this.cdr.markForCheck();
         },
       });
     });

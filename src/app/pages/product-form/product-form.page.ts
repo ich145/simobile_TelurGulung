@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -24,6 +24,7 @@ export class ProductFormPage implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private animationCtrl: AnimationController,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
@@ -67,6 +68,7 @@ export class ProductFormPage implements OnInit {
           kategori: product.kategori,
           urlGambar: product.urlGambar,
         });
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil produk:', error);
@@ -86,6 +88,7 @@ export class ProductFormPage implements OnInit {
   saveProduct() {
     if (this.productForm.invalid) {
       this.productForm.markAllAsTouched();
+      this.cdr.markForCheck();
       return;
     }
 
@@ -105,6 +108,7 @@ export class ProductFormPage implements OnInit {
       this.productService.updateProduct(updatedProduct).subscribe({
         next: () => {
           console.log('Produk berhasil diperbarui');
+          this.cdr.markForCheck();
           this.router.navigate(['/product-list']);
         },
         error: (error) => {
@@ -127,6 +131,7 @@ export class ProductFormPage implements OnInit {
           this.productService.addProduct(newProduct).subscribe({
             next: () => {
               console.log('Produk berhasil ditambahkan');
+              this.cdr.markForCheck();
               this.router.navigate(['/product-list']);
             },
             error: (error) => {
@@ -162,6 +167,7 @@ export class ProductFormPage implements OnInit {
       next: () => {
         console.log('Produk berhasil dihapus');
         alert('Produk berhasil dihapus!');
+        this.cdr.markForCheck();
         this.router.navigate(['/product-list']);
       },
       error: (error) => {

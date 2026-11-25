@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TransactionService } from '../../services/transaction.services';
 import { Transaction } from '../../models/transaction.model';
@@ -15,6 +15,7 @@ export class TransactionDetailPage implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private transactionService: TransactionService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
@@ -32,10 +33,12 @@ export class TransactionDetailPage implements OnInit {
     this.transactionService.getTransactionById(id).subscribe({
       next: (transaction) => {
         this.transaction = transaction;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil detail transaksi:', error);
         this.transaction = undefined;
+        this.cdr.markForCheck();
       },
     });
   }

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CartService } from '../../services/cart.services';
 import { TransactionService } from '../../services/transaction.services';
 import { CartItem } from '../../models/cart-item.model';
@@ -18,6 +18,7 @@ export class CartPage implements OnInit {
   constructor(
     private cartService: CartService,
     private transactionService: TransactionService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
@@ -31,6 +32,7 @@ export class CartPage implements OnInit {
   refreshCart() {
     this.cartItems = this.cartService.getCartItems();
     this.total = this.cartService.getTotal();
+    this.cdr.markForCheck();
   }
 
   getTotal(): number {
@@ -70,6 +72,7 @@ export class CartPage implements OnInit {
 
         this.cartService.clearCart();
         this.refreshCart();
+        this.cdr.markForCheck();
 
         alert('Transaksi berhasil disimpan!');
       },

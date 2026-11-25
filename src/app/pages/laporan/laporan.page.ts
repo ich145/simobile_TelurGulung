@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { TransactionService } from '../../services/transaction.services';
 
 @Component({
@@ -12,7 +12,10 @@ export class LaporanPage implements OnInit {
   totalPenjualanHariIni: number = 0;
   produkTerlaris: string = '-';
 
-  constructor(private transactionService: TransactionService) {}
+  constructor(
+    private transactionService: TransactionService,
+    private cdr: ChangeDetectorRef,
+  ) {}
 
   ngOnInit() {
     this.refreshReport();
@@ -26,6 +29,7 @@ export class LaporanPage implements OnInit {
     this.transactionService.getTodayCount().subscribe({
       next: (count) => {
         this.totalTransaksiHariIni = count;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil jumlah transaksi:', error);
@@ -35,6 +39,7 @@ export class LaporanPage implements OnInit {
     this.transactionService.getTotalHariIni().subscribe({
       next: (total) => {
         this.totalPenjualanHariIni = total;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil total penjualan:', error);
@@ -44,6 +49,7 @@ export class LaporanPage implements OnInit {
     this.transactionService.getProdukTerlaris().subscribe({
       next: (nama) => {
         this.produkTerlaris = nama;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil produk terlaris:', error);

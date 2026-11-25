@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { TransactionService } from '../../services/transaction.services';
 import { Transaction } from '../../models/transaction.model';
 
@@ -11,7 +11,10 @@ import { Transaction } from '../../models/transaction.model';
 export class TransactionHistoryPage implements OnInit {
   transactions: Transaction[] = [];
 
-  constructor(private transactionService: TransactionService) {}
+  constructor(
+    private transactionService: TransactionService,
+    private cdr: ChangeDetectorRef,
+  ) {}
 
   ngOnInit() {
     this.refreshTransactions();
@@ -25,6 +28,7 @@ export class TransactionHistoryPage implements OnInit {
     this.transactionService.getTransactions().subscribe({
       next: (transactions) => {
         this.transactions = transactions;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil riwayat transaksi:', error);

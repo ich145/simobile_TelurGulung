@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ProductService } from '../../services/product.services';
 import { Product } from '../../models/product.model';
 import { Router } from '@angular/router';
@@ -17,6 +17,7 @@ export class ProductListPage implements OnInit {
   constructor(
     private productService: ProductService,
     private router: Router,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   goToDetail(product: Product) {
@@ -39,6 +40,7 @@ export class ProductListPage implements OnInit {
     next: (products) => {
       this.allProducts = products;
       this.filterProducts();
+      this.cdr.markForCheck();
     },
     error: (error) => {
       console.error('Gagal mengambil produk:', error);

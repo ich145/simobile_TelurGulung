@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ProductService } from '../services/product.services';
 import { TransactionService } from '../services/transaction.services';
 
@@ -18,6 +18,7 @@ export class HomePage implements OnInit {
   constructor(
     private productService: ProductService,
     private transactionService: TransactionService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
@@ -36,6 +37,7 @@ export class HomePage implements OnInit {
     this.productService.getProducts().subscribe({
       next: (listBarang) => {
         this.totalProduk = listBarang.length;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil jumlah produk:', error);
@@ -46,6 +48,7 @@ export class HomePage implements OnInit {
     this.transactionService.getTodayCount().subscribe({
       next: (count) => {
         this.totalTransaksiHariIni = count;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil jumlah transaksi:', error);
@@ -55,6 +58,7 @@ export class HomePage implements OnInit {
     this.transactionService.getTotalHariIni().subscribe({
       next: (total) => {
         this.totalPenjualanHariIni = total;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil total penjualan:', error);
@@ -64,6 +68,7 @@ export class HomePage implements OnInit {
     this.transactionService.getProdukTerlaris().subscribe({
       next: (nama) => {
         this.produkTerlaris = nama;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Gagal mengambil produk terlaris:', error);
