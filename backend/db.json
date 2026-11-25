@@ -95,7 +95,7 @@
       "nama": "contoh",
       "hargaBeli": 10000,
       "hargaJual": 12000,
-      "stok": 5,
+      "stok": 0,
       "kategori": "sembako",
       "urlGambar": ""
     }
@@ -138,6 +138,25 @@
       ],
       "total": 72000,
       "id": 2
+    },
+    {
+      "tanggal": "2026-11-25T14:37:10.096Z",
+      "items": [
+        {
+          "product": {
+            "id": 11,
+            "nama": "contoh",
+            "hargaBeli": 10000,
+            "hargaJual": 12000,
+            "stok": 0,
+            "kategori": "sembako",
+            "urlGambar": ""
+          },
+          "quantity": 5
+        }
+      ],
+      "total": 60000,
+      "id": 3
     }
   ],
   "branches": [

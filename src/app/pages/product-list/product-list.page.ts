@@ -1,7 +1,9 @@
+
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ProductService } from '../../services/product.services';
 import { Product } from '../../models/product.model';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-product-list',
@@ -14,6 +16,10 @@ export class ProductListPage implements OnInit {
   filteredProducts: Product[] = [];
   searchTerm: string = '';
 
+  // Status loading dan error
+  isLoading: boolean = false;
+  errorMessage: string = '';
+
   constructor(
     private productService: ProductService,
     private router: Router,
@@ -23,6 +29,7 @@ export class ProductListPage implements OnInit {
   goToDetail(product: Product) {
     this.router.navigate(['/product-detail', product.id]);
   }
+
   goToAddProduct() {
     this.router.navigate(['/product-form']);
   }
@@ -35,18 +42,30 @@ export class ProductListPage implements OnInit {
     this.loadProducts();
   }
 
-  private loadProducts() {
-  this.productService.getProducts().subscribe({
-    next: (products) => {
-      this.allProducts = products;
-      this.filterProducts();
-      this.cdr.markForCheck();
-    },
-    error: (error) => {
-      console.error('Gagal mengambil produk:', error);
-    }
-  });
-}
+  loadProducts() {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.productService.getProducts()
+      .pipe(
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (products) => {
+          this.allProducts = products;
+          this.filterProducts();
+          this.cdr.markForCheck();
+        },
+        error: (error) => {
+          console.error('Gagal mengambil produk:', error);
+          this.errorMessage = 'Gagal memuat produk. Periksa koneksi server dan coba lagi.';
+          this.cdr.markForCheck();
+        }
+      });
+  }
 
   filterProducts(event?: CustomEvent) {
     const value = event?.detail?.value ?? this.searchTerm;

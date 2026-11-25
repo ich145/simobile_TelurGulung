@@ -1,3 +1,4 @@
+
 <ion-header>
   <ion-toolbar color="primary">
     <ion-buttons slot="end">
@@ -7,8 +8,9 @@
     </ion-buttons>
     <ion-title>Daftar Produk Toko</ion-title>
   </ion-toolbar>
+
   <ion-toolbar>
-    <ion-searchbar 
+    <ion-searchbar
       [(ngModel)]="searchTerm"
       (ionInput)="filterProducts($event)"
       placeholder="Cari nama barang...">
@@ -20,15 +22,36 @@
   <ion-button expand="block" (click)="goToAddProduct()">
     Tambah Produk
   </ion-button>
-  <ion-list>
-    <ion-item 
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="ion-text-center ion-padding">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Memuat daftar produk...</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="!isLoading && errorMessage" class="ion-text-center ion-padding">
+    <ion-text color="danger">
+      <p>{{ errorMessage }}</p>
+    </ion-text>
+
+    <ion-button (click)="loadProducts()">
+      Coba Lagi
+    </ion-button>
+  </div>
+
+  <!-- Daftar Produk -->
+  <ion-list *ngIf="!isLoading && !errorMessage">
+    <ion-item
       button="true"
-      *ngFor="let product of filteredProducts" 
-      [routerLink]="['/product-detail', product.id]" 
+      *ngFor="let product of filteredProducts"
+      [routerLink]="['/product-detail', product.id]"
       detail="true">
-      
+
       <ion-thumbnail slot="start">
-        <img [src]="product.urlGambar !== '' ? product.urlGambar : 'assets/shapes.svg'" alt="Gambar Produk" />
+        <img
+          [src]="product.urlGambar !== '' ? product.urlGambar : 'assets/shapes.svg'"
+          alt="Gambar Produk" />
       </ion-thumbnail>
 
       <ion-label>
@@ -38,6 +61,13 @@
         <p [style.color]="product.stok === 0 ? 'red' : 'inherit'">
           Stok: {{ product.stok > 0 ? product.stok : 'Habis' }}
         </p>
+      </ion-label>
+    </ion-item>
+
+    <!-- Jika produk kosong -->
+    <ion-item *ngIf="filteredProducts.length === 0">
+      <ion-label class="ion-text-center">
+        Produk tidak ditemukan.
       </ion-label>
     </ion-item>
   </ion-list>
