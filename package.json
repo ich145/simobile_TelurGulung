@@ -1,5 +1,5 @@
 {
-  "name": "simobile_TelurGulung",
+  "name": "simobile_telurgulung",
   "version": "0.0.1",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
@@ -27,6 +27,7 @@
     "@capacitor/status-bar": "8.0.3",
     "@ionic/angular": "^9.0.4",
     "ionicons": "^8.1.0",
+    "json-server": "^0.17.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -44,5 +45,16 @@
     "typescript-eslint": "^8.61.0",
     "vitest": "^4.0.8"
   },
-  "description": "An Ionic project"
+  "description": "An Ionic project",
+  "main": "eslint.config.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ich145/simobile_TelurGulung.git"
+  },
+  "keywords": [],
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ich145/simobile_TelurGulung/issues"
+  }
 }
