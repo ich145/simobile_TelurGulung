@@ -57,19 +57,20 @@ export class ProductFormPage implements OnInit {
 
   // Mengambil data produk untuk mode Edit
   loadProduct(id: number) {
-    const product = this.productService.getProductById(id);
-
-    if (!product) {
-      return;
-    }
-
-    this.productForm.patchValue({
-      nama: product.nama,
-      hargaBeli: product.hargaBeli,
-      hargaJual: product.hargaJual,
-      stok: product.stok,
-      kategori: product.kategori,
-      urlGambar: product.urlGambar,
+    this.productService.getProductById(id).subscribe({
+      next: (product) => {
+        this.productForm.patchValue({
+          nama: product.nama,
+          hargaBeli: product.hargaBeli,
+          hargaJual: product.hargaJual,
+          stok: product.stok,
+          kategori: product.kategori,
+          urlGambar: product.urlGambar,
+        });
+      },
+      error: (error) => {
+        console.error('Gagal mengambil produk:', error);
+      },
     });
   }
 
@@ -81,17 +82,15 @@ export class ProductFormPage implements OnInit {
   }
 
   // Simpan produk
+
   saveProduct() {
-    // Jika form tidak valid
     if (this.productForm.invalid) {
       this.productForm.markAllAsTouched();
-
       return;
     }
 
     const formValue = this.productForm.value;
 
-    // MODE EDIT
     if (this.isEditMode && this.productId !== null) {
       const updatedProduct: Product = {
         id: this.productId,
@@ -103,26 +102,43 @@ export class ProductFormPage implements OnInit {
         urlGambar: formValue.urlGambar || '',
       };
 
-      this.productService.updateProduct(updatedProduct);
+      this.productService.updateProduct(updatedProduct).subscribe({
+        next: () => {
+          console.log('Produk berhasil diperbarui');
+          this.router.navigate(['/product-list']);
+        },
+        error: (error) => {
+          console.error('Gagal memperbarui produk:', error);
+        },
+      });
+    } else {
+      this.productService.getNextId().subscribe({
+        next: (nextId) => {
+          const newProduct: Product = {
+            id: nextId,
+            nama: formValue.nama,
+            hargaBeli: formValue.hargaBeli,
+            hargaJual: formValue.hargaJual,
+            stok: formValue.stok,
+            kategori: formValue.kategori,
+            urlGambar: formValue.urlGambar || '',
+          };
+
+          this.productService.addProduct(newProduct).subscribe({
+            next: () => {
+              console.log('Produk berhasil ditambahkan');
+              this.router.navigate(['/product-list']);
+            },
+            error: (error) => {
+              console.error('Gagal menambahkan produk:', error);
+            },
+          });
+        },
+        error: (error) => {
+          console.error('Gagal mendapatkan ID produk:', error);
+        },
+      });
     }
-
-    // MODE TAMBAH
-    else {
-      const newProduct: Product = {
-        id: this.productService.getNextId(),
-        nama: formValue.nama,
-        hargaBeli: formValue.hargaBeli,
-        hargaJual: formValue.hargaJual,
-        stok: formValue.stok,
-        kategori: formValue.kategori,
-        urlGambar: formValue.urlGambar || '',
-      };
-
-      this.productService.addProduct(newProduct);
-    }
-
-    // Kembali ke daftar produk
-    this.router.navigate(['/product-list']);
   }
 
   // Membatalkan form
@@ -130,20 +146,30 @@ export class ProductFormPage implements OnInit {
     this.router.navigate(['/product-list']);
   }
 
-  /*
   // Menghapus produk
   deleteProduct() {
     if (this.productId === null) {
       return;
     }
-      
 
-    const deleted = this.productService.deleteProduct(this.productId);
+    const konfirmasi = confirm('Yakin ingin menghapus produk ini?');
 
-    if (deleted) {
-      this.router.navigate(['/product-list']);
+    if (!konfirmasi) {
+      return;
     }
-  }*/
+
+    this.productService.deleteProduct(this.productId).subscribe({
+      next: () => {
+        console.log('Produk berhasil dihapus');
+        alert('Produk berhasil dihapus!');
+        this.router.navigate(['/product-list']);
+      },
+      error: (error) => {
+        console.error('Gagal menghapus produk:', error);
+        alert('Gagal menghapus produk. Silakan coba lagi.');
+      },
+    });
+  }
 
   animateForm() {
     const formElement = document.querySelector(
@@ -173,7 +199,7 @@ export class ProductFormPage implements OnInit {
 
     animation.play();
   }
-  
+
   ionViewWillEnter() {
     if (this.productForm && !this.isEditMode) {
       this.productForm.reset();

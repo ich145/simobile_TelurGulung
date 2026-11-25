@@ -10,13 +10,12 @@ import { Transaction } from '../../models/transaction.model';
   standalone: false,
 })
 export class TransactionDetailPage implements OnInit {
-
   transaction?: Transaction;
 
   constructor(
     private route: ActivatedRoute,
-    private transactionService: TransactionService
-  ) { }
+    private transactionService: TransactionService,
+  ) {}
 
   ngOnInit() {
     this.loadDetail();
@@ -29,7 +28,16 @@ export class TransactionDetailPage implements OnInit {
   loadDetail() {
     const idParam = this.route.snapshot.paramMap.get('id');
     const id = idParam ? Number(idParam) : 0;
-    this.transaction = this.transactionService.getTransactionById(id);
+
+    this.transactionService.getTransactionById(id).subscribe({
+      next: (transaction) => {
+        this.transaction = transaction;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil detail transaksi:', error);
+        this.transaction = undefined;
+      },
+    });
   }
 
   formatTanggal(tanggal?: Date): string {

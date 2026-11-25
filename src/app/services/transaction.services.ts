@@ -1,116 +1,112 @@
+
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 import { Transaction } from '../models/transaction.model';
 import { CartItem } from '../models/cart-item.model';
-import { ProductService } from './product.services';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TransactionService {
-  private transactions: Transaction[] = [];
 
-  constructor(
-    private productService: ProductService
-  ) { }
+  private apiUrl = 'http://localhost:3000/transactions';
 
-  getTransactions(): Transaction[] {
-    return this.transactions;
+  constructor(private http: HttpClient) {}
+
+  // Mengambil semua transaksi
+  getTransactions(): Observable<Transaction[]> {
+    return this.http.get<Transaction[]>(this.apiUrl);
   }
 
-  getTransactionById(id: number): Transaction | undefined {
-    for (var i = 0; i < this.transactions.length; i++) {
-      if (this.transactions[i].id === id) {
-        return this.transactions[i];
-      }
-    }
-    return undefined;
+  // Mengambil transaksi berdasarkan ID
+  getTransactionById(id: number): Observable<Transaction> {
+    return this.http.get<Transaction>(`${this.apiUrl}/${id}`);
   }
 
-  addTransaction(items: CartItem[], total: number): Transaction {
-    var copiedItems: CartItem[] = [];
-    for (var i = 0; i < items.length; i++) {
-      copiedItems.push({ product: items[i].product, quantity: items[i].quantity });
-    }
-    var newTransaction: Transaction = {
-      id: this.transactions.length + 1,
+  // Menambahkan transaksi baru
+  addTransaction(items: CartItem[], total: number): Observable<Transaction> {
+    const newTransaction = {
       tanggal: new Date(),
-      items: copiedItems,
+      items: items.map(item => ({
+        product: item.product,
+        quantity: item.quantity
+      })),
       total: total
     };
-    this.transactions.push(newTransaction);
-    return newTransaction;
+
+    return this.http.post<Transaction>(this.apiUrl, newTransaction);
   }
 
-  getTodayCount(): number {
-    var hariIni = new Date();
-    var count = 0;
-    for (var i = 0; i < this.transactions.length; i++) {
-      var t = new Date(this.transactions[i].tanggal);
-      if (
-        t.getDate() === hariIni.getDate() &&
-        t.getMonth() === hariIni.getMonth() &&
-        t.getFullYear() === hariIni.getFullYear()
-      ) {
-        count++;
-      }
-    }
-    return count;
+  // Menghitung jumlah transaksi hari ini
+  getTodayCount(): Observable<number> {
+    return this.getTransactions().pipe(
+      map(transactions => {
+        const today = new Date().toDateString();
+
+        return transactions.filter(transaction =>
+          new Date(transaction.tanggal).toDateString() === today
+        ).length;
+      })
+    );
   }
 
-  getTotalHariIni(): number {
-    var hariIni = new Date();
-    var total = 0;
-    for (var i = 0; i < this.transactions.length; i++) {
-      var t = new Date(this.transactions[i].tanggal);
-      if (
-        t.getDate() === hariIni.getDate() &&
-        t.getMonth() === hariIni.getMonth() &&
-        t.getFullYear() === hariIni.getFullYear()
-      ) {
-        total += this.transactions[i].total;
-      }
-    }
-    return total;
+  // Menghitung total penjualan hari ini
+  getTotalHariIni(): Observable<number> {
+    return this.getTransactions().pipe(
+      map(transactions => {
+        const today = new Date().toDateString();
+
+        return transactions
+          .filter(transaction =>
+            new Date(transaction.tanggal).toDateString() === today
+          )
+          .reduce((total, transaction) => total + transaction.total, 0);
+      })
+    );
   }
 
-  private hitungTerjual(namaProduk: string): number {
-    var jumlah = 0;
-    for (var i = 0; i < this.transactions.length; i++) {
-      for (var j = 0; j < this.transactions[i].items.length; j++) {
-        if (this.transactions[i].items[j].product.nama == namaProduk) {
-          jumlah += this.transactions[i].items[j].quantity;
-        }
-      }
-    }
-    return jumlah;
+  // Menghitung produk terlaris
+  getProdukTerlaris(): Observable<string> {
+    return this.getTransactions().pipe(
+      map(transactions => {
+        const penjualan: { [nama: string]: number } = {};
+
+        transactions.forEach(transaction => {
+          transaction.items.forEach(item => {
+            const nama = item.product.nama;
+
+            penjualan[nama] = (penjualan[nama] || 0) + item.quantity;
+          });
+        });
+
+        let terlaris = '-';
+        let jumlahTerbanyak = 0;
+
+        Object.keys(penjualan).forEach(nama => {
+          if (penjualan[nama] > jumlahTerbanyak) {
+            jumlahTerbanyak = penjualan[nama];
+            terlaris = nama;
+          }
+        });
+
+        return terlaris;
+      })
+    );
   }
 
-  getProdukTerlaris(): string {
-    var daftarProduk = this.productService.getProducts();
-    var terlaris = '-';
-    var terjualTerbanyak = 0;
-
-    for (var i = 0; i < daftarProduk.length; i++) {
-      var terjual = this.hitungTerjual(daftarProduk[i].nama);
-      if (terjual > terjualTerbanyak) {
-        terjualTerbanyak = terjual;
-        terlaris = daftarProduk[i].nama;
-      }
-    }
-    return terlaris;
-  }
-
-
-
+  // Format tanggal
   formatTanggal(tanggal: Date): string {
-    var d = new Date(tanggal);
-    var opsi: Intl.DateTimeFormatOptions = {
+    const d = new Date(tanggal);
+
+    const opsi: Intl.DateTimeFormatOptions = {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
     };
+
     return d.toLocaleDateString('id-ID', opsi);
   }
 }

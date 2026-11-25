@@ -10,7 +10,7 @@ import { AnimationController } from '@ionic/angular';
   selector: 'app-product-detail',
   templateUrl: './product-detail.page.html',
   styleUrls: ['./product-detail.page.scss'],
-  standalone: false 
+  standalone: false,
 })
 export class ProductDetailPage implements OnInit {
   productId: number | null = null;
@@ -21,16 +21,24 @@ export class ProductDetailPage implements OnInit {
     private productService: ProductService,
     private cartService: CartService,
     private router: Router,
-    private animationCtrl: AnimationController
+    private animationCtrl: AnimationController,
   ) {}
 
   ngOnInit() {
-    this.route.paramMap.subscribe(params => {
+    this.route.paramMap.subscribe((params) => {
       const idParam = params.get('id') ?? this.findRouteParam('id');
       const parsedId = idParam ? Number(idParam) : 1;
 
       this.productId = Number.isFinite(parsedId) && parsedId > 0 ? parsedId : 1;
-      this.product = this.productService.getProductById(this.productId);
+      this.productService.getProductById(this.productId).subscribe({
+        next: (product) => {
+          this.product = product;
+        },
+        error: (error) => {
+          console.error('Gagal mengambil detail produk:', error);
+          this.product = undefined;
+        },
+      });
     });
   }
 
@@ -53,7 +61,7 @@ export class ProductDetailPage implements OnInit {
 
   addToCart() {
     if (this.product) {
-      this.cartService.addToCart(this.product)
+      this.cartService.addToCart(this.product);
       console.log(this.cartService.cartItems);
     }
   }
@@ -70,12 +78,12 @@ export class ProductDetailPage implements OnInit {
       .duration(800)
       .keyframes([
         { offset: 0, opacity: '0' },
-        { offset: 1, opacity: '1' }
+        { offset: 1, opacity: '1' },
       ]);
 
     animation.play();
   }
-  
+
   ionViewDidEnter() {
     this.fadeInProductImage();
   }

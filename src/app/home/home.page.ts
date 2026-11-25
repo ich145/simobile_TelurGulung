@@ -9,7 +9,6 @@ import { TransactionService } from '../services/transaction.services';
   standalone: false,
 })
 export class HomePage implements OnInit {
-
   totalProduk: number = 0;
   totalTransaksiHariIni: number = 0; // Frekuensi Transaksi
   totalPenjualanHariIni: number = 0; // Total Nominal Rp
@@ -18,8 +17,8 @@ export class HomePage implements OnInit {
 
   constructor(
     private productService: ProductService,
-    private transactionService: TransactionService
-  ) { }
+    private transactionService: TransactionService,
+  ) {}
 
   ngOnInit() {
     this.refreshDashboardData();
@@ -32,14 +31,43 @@ export class HomePage implements OnInit {
 
   refreshDashboardData() {
     this.today = new Date();
-    
+
     // 1. Jumlah jenis produk
-    const listBarang = this.productService.getProducts();
-    this.totalProduk = listBarang ? listBarang.length : 0;
+    this.productService.getProducts().subscribe({
+      next: (listBarang) => {
+        this.totalProduk = listBarang.length;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil jumlah produk:', error);
+      },
+    });
 
     // 2. Jumlah transaksi & total Rp hari ini dari TransactionService
-    this.totalTransaksiHariIni = this.transactionService.getTodayCount();
-    this.totalPenjualanHariIni = this.transactionService.getTotalHariIni();
-    this.produkTerlaris = this.transactionService.getProdukTerlaris();
+    this.transactionService.getTodayCount().subscribe({
+      next: (count) => {
+        this.totalTransaksiHariIni = count;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil jumlah transaksi:', error);
+      },
+    });
+
+    this.transactionService.getTotalHariIni().subscribe({
+      next: (total) => {
+        this.totalPenjualanHariIni = total;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil total penjualan:', error);
+      },
+    });
+
+    this.transactionService.getProdukTerlaris().subscribe({
+      next: (nama) => {
+        this.produkTerlaris = nama;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil produk terlaris:', error);
+      },
+    });
   }
 }

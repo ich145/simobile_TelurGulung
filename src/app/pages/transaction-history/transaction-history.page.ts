@@ -9,10 +9,9 @@ import { Transaction } from '../../models/transaction.model';
   standalone: false,
 })
 export class TransactionHistoryPage implements OnInit {
-
   transactions: Transaction[] = [];
 
-  constructor(private transactionService: TransactionService) { }
+  constructor(private transactionService: TransactionService) {}
 
   ngOnInit() {
     this.refreshTransactions();
@@ -23,7 +22,14 @@ export class TransactionHistoryPage implements OnInit {
   }
 
   refreshTransactions() {
-    this.transactions = this.transactionService.getTransactions();
+    this.transactionService.getTransactions().subscribe({
+      next: (transactions) => {
+        this.transactions = transactions;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil riwayat transaksi:', error);
+      },
+    });
   }
 
   formatTanggal(tanggal: Date): string {

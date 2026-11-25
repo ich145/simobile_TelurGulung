@@ -12,7 +12,7 @@ export class LaporanPage implements OnInit {
   totalPenjualanHariIni: number = 0;
   produkTerlaris: string = '-';
 
-  constructor(private transactionService: TransactionService) { }
+  constructor(private transactionService: TransactionService) {}
 
   ngOnInit() {
     this.refreshReport();
@@ -23,8 +23,31 @@ export class LaporanPage implements OnInit {
   }
 
   private refreshReport() {
-    this.totalTransaksiHariIni = this.transactionService.getTodayCount();
-    this.totalPenjualanHariIni = this.transactionService.getTotalHariIni();
-    this.produkTerlaris = this.transactionService.getProdukTerlaris();
+    this.transactionService.getTodayCount().subscribe({
+      next: (count) => {
+        this.totalTransaksiHariIni = count;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil jumlah transaksi:', error);
+      },
+    });
+
+    this.transactionService.getTotalHariIni().subscribe({
+      next: (total) => {
+        this.totalPenjualanHariIni = total;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil total penjualan:', error);
+      },
+    });
+
+    this.transactionService.getProdukTerlaris().subscribe({
+      next: (nama) => {
+        this.produkTerlaris = nama;
+      },
+      error: (error) => {
+        console.error('Gagal mengambil produk terlaris:', error);
+      },
+    });
   }
 }

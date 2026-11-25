@@ -10,7 +10,6 @@ import { CartItem } from '../../models/cart-item.model';
   standalone: false,
 })
 export class CartPage implements OnInit {
-
   cartItems: CartItem[] = [];
   total: number = 0;
 
@@ -19,7 +18,7 @@ export class CartPage implements OnInit {
   constructor(
     private cartService: CartService,
     private transactionService: TransactionService,
-  ) { }
+  ) {}
 
   ngOnInit() {
     this.refreshCart();
@@ -58,10 +57,27 @@ export class CartPage implements OnInit {
   }
 
   checkout() {
-    var items = this.cartService.getCartItems();
-    var total = this.cartService.getTotal();
-    this.transactionService.addTransaction(items, total);
-    this.cartService.clearCart();
-    this.refreshCart();
+    const items = this.cartService.getCartItems();
+    const total = this.cartService.getTotal();
+
+    if (items.length === 0) {
+      return;
+    }
+
+    this.transactionService.addTransaction(items, total).subscribe({
+      next: (transaction) => {
+        console.log('Transaksi berhasil disimpan:', transaction);
+
+        this.cartService.clearCart();
+        this.refreshCart();
+
+        alert('Transaksi berhasil disimpan!');
+      },
+      error: (error) => {
+        console.error('Gagal menyimpan transaksi:', error);
+
+        alert('Checkout gagal. Silakan coba lagi.');
+      },
+    });
   }
 }

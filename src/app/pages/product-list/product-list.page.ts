@@ -35,9 +35,16 @@ export class ProductListPage implements OnInit {
   }
 
   private loadProducts() {
-    this.allProducts = this.productService.getProducts();
-    this.filterProducts();
-  }
+  this.productService.getProducts().subscribe({
+    next: (products) => {
+      this.allProducts = products;
+      this.filterProducts();
+    },
+    error: (error) => {
+      console.error('Gagal mengambil produk:', error);
+    }
+  });
+}
 
   filterProducts(event?: CustomEvent) {
     const value = event?.detail?.value ?? this.searchTerm;
