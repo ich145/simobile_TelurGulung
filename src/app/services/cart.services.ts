@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Product } from '../models/product.model';
 import { CartItem } from '../models/cart-item.model';
-import { ProductService } from './product.services';
 
 @Injectable({
   providedIn: 'root',
@@ -9,123 +8,101 @@ import { ProductService } from './product.services';
 export class CartService {
   cartItems: CartItem[] = [];
 
-  constructor(private productService: ProductService) {}
+  constructor() {
+    this.loadCart();
+  }
 
-  // Menambahkan produk ke keranjang
+  private saveCart() {
+    localStorage.setItem('app_cart', JSON.stringify(this.cartItems));
+  }
+
+  private loadCart() {
+    var data = localStorage.getItem('app_cart');
+    if (data) {
+      this.cartItems = JSON.parse(data);
+    }
+  }
+
   addToCart(product: Product) {
-    if (product.stok <= 0) {
-      alert('Stok produk habis!');
-      return;
-    }
-
-    this.productService.kurangiStok(product.id, 1).subscribe({
-      next: (updatedProduct) => {
-        const found = this.cartItems.find(
-          (item) => item.product.id === product.id,
-        );
-
-        if (found) {
-          found.quantity++;
-          found.product = updatedProduct;
+    var found = false;
+    for (var i = 0; i < this.cartItems.length; i++) {
+      if (this.cartItems[i].product.id === product.id) {
+        if (this.cartItems[i].quantity < product.stok) {
+          this.cartItems[i].quantity++;
         } else {
-          this.cartItems.push({
-            product: updatedProduct,
-            quantity: 1,
-          });
+          alert('Stok tidak mencukupi!');
         }
-      },
-      error: (error) => {
-        console.error('Gagal mengurangi stok:', error);
-      },
-    });
+        found = true;
+        break;
+      }
+    }
+    if (found === false && product.stok > 0) {
+      this.cartItems.push({ product: product, quantity: 1 });
+    }
+    this.saveCart();
   }
 
-  // Menambah jumlah produk dalam keranjang
   increaseQuantity(productId: number) {
-    const item = this.cartItems.find(
-      (cartItem) => cartItem.product.id === productId,
-    );
-
-    if (!item) return;
-
-    if (item.product.stok <= 0) {
-      alert('Stok produk tidak mencukupi!');
-      return;
+    for (var i = 0; i < this.cartItems.length; i++) {
+      if (this.cartItems[i].product.id === productId) {
+        if (this.cartItems[i].quantity < this.cartItems[i].product.stok) {
+          this.cartItems[i].quantity++;
+        } else {
+          alert('Stok tidak mencukupi!');
+        }
+        break;
+      }
     }
-
-    this.productService.kurangiStok(productId, 1).subscribe({
-      next: (updatedProduct) => {
-        item.quantity++;
-        item.product = updatedProduct;
-      },
-      error: (error) => {
-        console.error('Gagal menambah jumlah produk:', error);
-      },
-    });
+    this.saveCart();
   }
 
-  // Mengurangi jumlah produk dalam keranjang
   decreaseQuantity(productId: number) {
-    const item = this.cartItems.find(
-      (cartItem) => cartItem.product.id === productId,
-    );
-
-    if (!item) return;
-
-    if (item.quantity <= 1) {
-      this.removeFromCart(productId);
-      return;
+    for (var i = 0; i < this.cartItems.length; i++) {
+      if (this.cartItems[i].product.id === productId) {
+        this.cartItems[i].quantity--;
+        if (this.cartItems[i].quantity <= 0) {
+          this.removeFromCart(productId);
+        }
+        break;
+      }
     }
-
-    this.productService.tambahStok(productId, 1).subscribe({
-      next: (updatedProduct) => {
-        item.quantity--;
-        item.product = updatedProduct;
-      },
-      error: (error) => {
-        console.error('Gagal mengurangi jumlah produk:', error);
-      },
-    });
+    this.saveCart();
   }
 
-  // Menghapus produk dari keranjang
   removeFromCart(productId: number) {
-    const item = this.cartItems.find(
-      (cartItem) => cartItem.product.id === productId,
-    );
-
-    if (!item) return;
-
-    this.productService.tambahStok(productId, item.quantity).subscribe({
-      next: () => {
-        this.cartItems = this.cartItems.filter(
-          (cartItem) => cartItem.product.id !== productId,
-        );
-      },
-      error: (error) => {
-        console.error('Gagal menghapus produk dari keranjang:', error);
-      },
-    });
+    var newCartItems: CartItem[] = [];
+    for (var i = 0; i < this.cartItems.length; i++) {
+      if (this.cartItems[i].product.id !== productId) {
+        newCartItems.push(this.cartItems[i]);
+      }
+    }
+    this.cartItems = newCartItems;
+    this.saveCart();
   }
 
-  // Mengambil isi keranjang
   getCartItems(): CartItem[] {
     return this.cartItems;
   }
 
-  // Menghitung total belanja
   getTotal(): number {
-    let total = 0;
-
-    for (const item of this.cartItems) {
-      total += item.product.hargaJual * item.quantity;
+    var total = 0;
+    for (var i = 0; i < this.cartItems.length; i++) {
+      total += this.cartItems[i].product.hargaJual * this.cartItems[i].quantity;
     }
-
     return total;
   }
 
-  // Mengosongkan keranjang
+  getQuantityInCart(productId: number): number {
+    for (var i = 0; i < this.cartItems.length; i++) {
+      if (this.cartItems[i].product.id === productId) {
+        return this.cartItems[i].quantity;
+      }
+    }
+    return 0;
+  }
+
   clearCart() {
     this.cartItems = [];
+    this.saveCart();
   }
 }

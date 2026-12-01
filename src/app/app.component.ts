@@ -7,7 +7,10 @@ import { Component } from '@angular/core';
   standalone: false,
 })
 export class AppComponent {
-  constructor() { }
+  constructor() {
+    var tema = localStorage.getItem('app_theme') ?? 'light';
+    document.body.classList.toggle('dark', tema === 'dark');
+  }
 
   logout() {
     alert('Logout berhasil!');

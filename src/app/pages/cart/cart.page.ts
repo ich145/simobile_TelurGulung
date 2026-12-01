@@ -1,6 +1,7 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { CartService } from '../../services/cart.services';
 import { TransactionService } from '../../services/transaction.services';
+import { ProductService } from '../../services/product.services';
 import { CartItem } from '../../models/cart-item.model';
 
 @Component({
@@ -9,77 +10,62 @@ import { CartItem } from '../../models/cart-item.model';
   styleUrls: ['./cart.page.scss'],
   standalone: false,
 })
-export class CartPage implements OnInit {
-  cartItems: CartItem[] = [];
-  total: number = 0;
-
-  alertButtons = ['OK'];
+export class CartPage {
+  isLoading: boolean = false;
 
   constructor(
     private cartService: CartService,
     private transactionService: TransactionService,
+    private productService: ProductService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) { }
 
-  ngOnInit() {
-    this.refreshCart();
-  }
-
-  ionViewDidEnter() {
-    this.refreshCart();
-  }
-
-  refreshCart() {
-    this.cartItems = this.cartService.getCartItems();
-    this.total = this.cartService.getTotal();
-    this.cdr.markForCheck();
-  }
-
-  getTotal(): number {
-    return this.cartService.getTotal();
+  ionViewWillEnter() {
+    this.cdr.detectChanges();
   }
 
   getCartItems(): CartItem[] {
     return this.cartService.getCartItems();
   }
 
+  getTotal(): number {
+    return this.cartService.getTotal();
+  }
+
   tambahQty(productId: number) {
     this.cartService.increaseQuantity(productId);
-    this.refreshCart();
   }
 
   kurangQty(productId: number) {
     this.cartService.decreaseQuantity(productId);
-    this.refreshCart();
   }
 
   hapusItem(productId: number) {
     this.cartService.removeFromCart(productId);
-    this.refreshCart();
   }
 
   checkout() {
-    const items = this.cartService.getCartItems();
-    const total = this.cartService.getTotal();
-
+    var items = this.cartService.getCartItems();
     if (items.length === 0) {
       return;
     }
+    var total = this.cartService.getTotal();
 
+    this.isLoading = true;
     this.transactionService.addTransaction(items, total).subscribe({
-      next: (transaction) => {
-        console.log('Transaksi berhasil disimpan:', transaction);
-
+      next: () => {
+        for (var i = 0; i < items.length; i++) {
+          this.productService.kurangiStok(items[i].product.id, items[i].quantity).subscribe();
+        }
         this.cartService.clearCart();
-        this.refreshCart();
+        this.isLoading = false;
         this.cdr.markForCheck();
-
         alert('Transaksi berhasil disimpan!');
       },
-      error: (error) => {
-        console.error('Gagal menyimpan transaksi:', error);
-
-        alert('Checkout gagal. Silakan coba lagi.');
+      error: () => {
+        this.isLoading = false;
+        this.cdr.markForCheck();
+        alert('Checkout gagal. Periksa koneksi lalu coba lagi.');
       },
     });
   }
