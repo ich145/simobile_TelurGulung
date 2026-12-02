@@ -2,7 +2,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { Transaction } from '../models/transaction.model';
+import { Transaction, Pelanggan } from '../models/transaction.model';
 import { CartItem } from '../models/cart-item.model';
 
 @Injectable({
@@ -25,9 +25,10 @@ export class TransactionService {
   }
 
   // Menambahkan transaksi baru
-  addTransaction(items: CartItem[], total: number): Observable<Transaction> {
+  addTransaction(items: CartItem[], total: number, pelanggan: Pelanggan): Observable<Transaction> {
     const newTransaction = {
       tanggal: new Date(),
+      pelanggan: pelanggan,
       items: items.map(item => ({
         product: item.product,
         quantity: item.quantity

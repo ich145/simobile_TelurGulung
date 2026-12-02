@@ -33,6 +33,16 @@
     <ion-note slot="end">Rp{{ getTotal() }}</ion-note>
   </ion-item>
 
+  <ion-item>
+    <ion-input label="Nama Pelanggan" labelPlacement="stacked" [(ngModel)]="namaPelanggan"
+      placeholder="Nama pelanggan"></ion-input>
+  </ion-item>
+  
+  <ion-item>
+    <ion-input label="No. HP" labelPlacement="stacked" type="tel" [(ngModel)]="noHpPelanggan"
+      placeholder="08xxxxxxxxxx"></ion-input>
+  </ion-item>
+
   <ion-button expand="block" [disabled]="getCartItems().length === 0 || isLoading" (click)="checkout()">
     Konfirmasi Transaksi
   </ion-button>

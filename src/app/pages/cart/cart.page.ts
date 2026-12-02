@@ -13,6 +13,8 @@ import { CartItem } from '../../models/cart-item.model';
 export class CartPage {
   isLoading: boolean = false;
 
+  namaPelanggan: string = '';
+  noHpPelanggan: string = '';
   constructor(
     private cartService: CartService,
     private transactionService: TransactionService,
@@ -49,10 +51,14 @@ export class CartPage {
     if (items.length === 0) {
       return;
     }
+    if (this.namaPelanggan === '') {
+      alert('Nama pelanggan wajib diisi.');
+      return;
+    }
     var total = this.cartService.getTotal();
 
     this.isLoading = true;
-    this.transactionService.addTransaction(items, total).subscribe({
+    this.transactionService.addTransaction(items, total, { nama: this.namaPelanggan, noHp: this.noHpPelanggan }).subscribe({
       next: () => {
         for (var i = 0; i < items.length; i++) {
           this.productService.kurangiStok(items[i].product.id, items[i].quantity).subscribe();
@@ -60,6 +66,8 @@ export class CartPage {
         this.cartService.clearCart();
         this.isLoading = false;
         this.cdr.markForCheck();
+        this.namaPelanggan = '';
+        this.noHpPelanggan = '';
         alert('Transaksi berhasil disimpan!');
       },
       error: () => {
