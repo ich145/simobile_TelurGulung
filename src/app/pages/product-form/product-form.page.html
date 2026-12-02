@@ -12,11 +12,7 @@
 
     <!-- Nama -->
     <ion-item>
-      <ion-input
-        label="Nama Produk"
-        labelPlacement="stacked"
-        type="text"
-        formControlName="nama"
+      <ion-input label="Nama Produk" labelPlacement="stacked" type="text" formControlName="nama"
         placeholder="Masukkan nama produk">
       </ion-input>
     </ion-item>
@@ -30,11 +26,7 @@
 
     <!-- Harga Beli -->
     <ion-item>
-      <ion-input
-        label="Harga Beli"
-        labelPlacement="stacked"
-        type="number"
-        formControlName="hargaBeli"
+      <ion-input label="Harga Beli" labelPlacement="stacked" type="number" formControlName="hargaBeli"
         placeholder="Contoh: 10000">
       </ion-input>
     </ion-item>
@@ -48,11 +40,7 @@
 
     <!-- Harga Jual -->
     <ion-item>
-      <ion-input
-        label="Harga Jual"
-        labelPlacement="stacked"
-        type="number"
-        formControlName="hargaJual"
+      <ion-input label="Harga Jual" labelPlacement="stacked" type="number" formControlName="hargaJual"
         placeholder="Contoh: 12000">
       </ion-input>
     </ion-item>
@@ -66,12 +54,7 @@
 
     <!-- Stok -->
     <ion-item>
-      <ion-input
-        label="Stok"
-        labelPlacement="stacked"
-        type="number"
-        formControlName="stok"
-        placeholder="Contoh: 10">
+      <ion-input label="Stok" labelPlacement="stacked" type="number" formControlName="stok" placeholder="Contoh: 10">
       </ion-input>
     </ion-item>
 
@@ -84,11 +67,7 @@
 
     <!-- Kategori -->
     <ion-item>
-      <ion-input
-        label="Kategori"
-        labelPlacement="stacked"
-        type="text"
-        formControlName="kategori"
+      <ion-input label="Kategori" labelPlacement="stacked" type="text" formControlName="kategori"
         placeholder="Contoh: Sembako">
       </ion-input>
     </ion-item>
@@ -102,39 +81,31 @@
 
     <!-- URL Gambar -->
     <ion-item>
-      <ion-input
-        label="URL Gambar"
-        labelPlacement="stacked"
-        type="url"
-        formControlName="urlGambar"
+      <ion-input label="URL Gambar" labelPlacement="stacked" type="url" formControlName="urlGambar"
         placeholder="https://...">
       </ion-input>
     </ion-item>
+
+    <ion-button expand="block" fill="outline" type="button" (click)="captureImage()">
+      <ion-icon name="camera" slot="start"></ion-icon>
+      Ambil Foto dari Kamera
+    </ion-button>
+
+    <ion-img *ngIf="productForm.value.urlGambar" [src]="productForm.value.urlGambar"></ion-img>
 
 
     <!-- Tombol -->
     <div class="button-container">
 
-      <ion-button
-        expand="block"
-        type="submit">
+      <ion-button expand="block" type="submit">
         {{ isEditMode ? 'Simpan Perubahan' : 'Tambah Produk' }}
       </ion-button>
-      
-      <ion-button
-        expand="block"
-        color="danger"
-        type="button"
-        *ngIf="isEditMode"
-        (click)="deleteProduct()">
+
+      <ion-button expand="block" color="danger" type="button" *ngIf="isEditMode" (click)="deleteProduct()">
         Hapus Produk
       </ion-button>
 
-      <ion-button
-        expand="block"
-        fill="outline"
-        type="button"
-        (click)="cancel()">
+      <ion-button expand="block" fill="outline" type="button" (click)="cancel()">
         Batal
       </ion-button>
 

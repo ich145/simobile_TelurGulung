@@ -1,4 +1,7 @@
 import { Component } from '@angular/core';
+import { defineCustomElements } from '@ionic/pwa-elements/loader';
+
+
 
 @Component({
   selector: 'app-root',
@@ -10,6 +13,7 @@ export class AppComponent {
   constructor() {
     var tema = localStorage.getItem('app_theme') ?? 'light';
     document.body.classList.toggle('dark', tema === 'dark');
+    defineCustomElements(window);
   }
 
   logout() {

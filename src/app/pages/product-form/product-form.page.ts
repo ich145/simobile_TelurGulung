@@ -6,6 +6,8 @@ import { ProductService } from '../../services/product.services';
 import { Product } from '../../models/product.model';
 import { AnimationController } from '@ionic/angular';
 
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+
 @Component({
   selector: 'app-product-form',
   templateUrl: './product-form.page.html',
@@ -25,7 +27,7 @@ export class ProductFormPage implements OnInit {
     private router: Router,
     private animationCtrl: AnimationController,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) { }
 
   ngOnInit() {
     // Membuat Reactive Form
@@ -204,6 +206,22 @@ export class ProductFormPage implements OnInit {
       ]);
 
     animation.play();
+  }
+
+  async captureImage() {
+    try {
+      const image = await Camera.getPhoto({
+        quality: 40,
+        resultType: CameraResultType.Base64,
+        source: CameraSource.Camera,
+      });
+      var base64Image = 'data:image/png;base64,' + image.base64String;
+      this.productForm.patchValue({ urlGambar: base64Image });
+      this.cdr.markForCheck();
+    } catch (error) {
+      console.error('Gagal mengambil foto:', error);
+      alert('Foto tidak berhasil diambil. Jika izin kamera ditolak, aktifkan izin kamera di pengaturan browser atau perangkat, atau isi URL gambar.');
+    }
   }
 
   ionViewWillEnter() {
