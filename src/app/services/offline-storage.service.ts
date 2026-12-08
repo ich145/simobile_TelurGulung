@@ -104,7 +104,28 @@ export class OfflineStorageService {
 
     return new Promise((resolve, reject) => {
       const tx = db.transaction('syncQueue', 'readwrite');
-      tx.objectStore('syncQueue').add(item);
+      const store = tx.objectStore('syncQueue');
+
+      if (item.action === 'update') {
+        const request = store.getAll();
+
+        request.onsuccess = () => {
+          const queuedForProduct = request.result.filter(
+            queuedItem => queuedItem.product.id === item.product.id
+          );
+          const lastQueuedItem = queuedForProduct[queuedForProduct.length - 1];
+
+          if (lastQueuedItem?.action === 'update' && lastQueuedItem.id !== undefined) {
+            store.put({ ...item, id: lastQueuedItem.id });
+          } else {
+            store.add(item);
+          }
+        };
+
+        request.onerror = () => reject(request.error);
+      } else {
+        store.add(item);
+      }
 
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);

@@ -1,4 +1,9 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  OnDestroy
+} from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -14,11 +19,22 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
   styleUrls: ['./product-form.page.scss'],
   standalone: false,
 })
-export class ProductFormPage implements OnInit {
+export class ProductFormPage implements OnInit, OnDestroy {
   productForm!: FormGroup;
 
+  isOnline = navigator.onLine;
   isEditMode = false;
   productId: number | null = null;
+
+  private onlineHandler = () => {
+    this.isOnline = true;
+    this.cdr.markForCheck();
+  };
+
+  private offlineHandler = () => {
+    this.isOnline = false;
+    this.cdr.markForCheck();
+  };
 
   constructor(
     private formBuilder: FormBuilder,
@@ -45,6 +61,9 @@ export class ProductFormPage implements OnInit {
       urlGambar: [''],
     });
 
+    window.addEventListener('online', this.onlineHandler);
+    window.addEventListener('offline', this.offlineHandler);
+
     // Mengecek apakah sedang Edit atau Tambah
     this.route.paramMap.subscribe((params) => {
       const idParam = params.get('id');
@@ -58,10 +77,20 @@ export class ProductFormPage implements OnInit {
     });
   }
 
+  ngOnDestroy() {
+    window.removeEventListener('online', this.onlineHandler);
+    window.removeEventListener('offline', this.offlineHandler);
+  }
+
   // Mengambil data produk untuk mode Edit
   loadProduct(id: number) {
+    console.log('Memuat produk ID:', id);
+    console.log('Status internet:', navigator.onLine);
+
     this.productService.getProductById(id).subscribe({
       next: (product) => {
+        console.log('Produk ditemukan:', product);
+
         this.productForm.patchValue({
           nama: product.nama,
           hargaBeli: product.hargaBeli,
@@ -74,6 +103,7 @@ export class ProductFormPage implements OnInit {
       },
       error: (error) => {
         console.error('Gagal mengambil produk:', error);
+        alert('Produk tidak ditemukan di database lokal.');
       },
     });
   }
@@ -110,11 +140,19 @@ export class ProductFormPage implements OnInit {
       this.productService.updateProduct(updatedProduct).subscribe({
         next: () => {
           console.log('Produk berhasil diperbarui');
+
+          if (!navigator.onLine) {
+            alert('Produk disimpan secara offline dan menunggu sinkronisasi.');
+          } else {
+            alert('Produk berhasil diperbarui!');
+          }
+
           this.cdr.markForCheck();
           this.router.navigate(['/product-list']);
         },
         error: (error) => {
           console.error('Gagal memperbarui produk:', error);
+          alert('Gagal menyimpan perubahan produk.');
         },
       });
     } else {

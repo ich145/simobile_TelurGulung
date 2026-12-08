@@ -52,7 +52,6 @@ export class ProductService {
 
   // Mengambil satu produk
   getProductById(id: number): Observable<Product> {
-
     if (!navigator.onLine) {
       return from(this.offlineDB.getProducts()).pipe(
         map(products => {
@@ -66,6 +65,11 @@ export class ProductService {
     }
 
     return this.http.get<Product>(`${this.apiUrl}/${id}`).pipe(
+      switchMap(product =>
+        from(this.offlineDB.saveProduct(product)).pipe(
+          map(() => product)
+        )
+      ),
       catchError(() =>
         from(this.offlineDB.getProducts()).pipe(
           map(products => {
@@ -120,8 +124,8 @@ export class ProductService {
   // Mengubah produk
   updateProduct(product: Product): Observable<Product> {
 
-    if (!navigator.onLine) {
-      return from(this.offlineDB.saveProduct(product)).pipe(
+    const saveOffline = () =>
+      from(this.offlineDB.saveProduct(product)).pipe(
         switchMap(() =>
           this.offlineDB.addToQueue({
             action: 'update',
@@ -130,6 +134,9 @@ export class ProductService {
         ),
         map(() => product)
       );
+
+    if (!navigator.onLine) {
+      return saveOffline();
     }
 
     return this.http.put<Product>(
@@ -140,7 +147,11 @@ export class ProductService {
         from(this.offlineDB.saveProduct(saved)).pipe(
           map(() => saved)
         )
-      )
+      ),
+      catchError(error => {
+        console.warn('Server tidak tersedia, menyimpan offline:', error);
+        return saveOffline();
+      })
     );
   }
 
@@ -202,12 +213,14 @@ export class ProductService {
         }
 
         else if (item.action === 'update') {
-          await firstValueFrom(
-            this.http.put(
+          const saved = await firstValueFrom(
+            this.http.put<Product>(
               `${this.apiUrl}/${item.product.id}`,
               item.product
             )
           );
+
+          await this.offlineDB.saveProduct(saved);
         }
 
         else if (item.action === 'delete') {

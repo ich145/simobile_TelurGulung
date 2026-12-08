@@ -3,9 +3,9 @@
     {
       "id": 1,
       "nama": "Beras 5kg",
-      "stok": 11,
       "hargaBeli": 60000,
-      "hargaJual": 72000,
+      "hargaJual": 70000,
+      "stok": 11,
       "kategori": "Sembako",
       "urlGambar": "assets/products/beras.jpg"
     },
