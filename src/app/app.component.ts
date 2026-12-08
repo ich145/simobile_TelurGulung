@@ -1,7 +1,7 @@
+
 import { Component } from '@angular/core';
 import { defineCustomElements } from '@ionic/pwa-elements/loader';
-
-
+import { NetworkStatusService } from './services/network-status.service';
 
 @Component({
   selector: 'app-root',
@@ -10,9 +10,17 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
   standalone: false,
 })
 export class AppComponent {
-  constructor() {
+
+  constructor(
+    private networkStatus: NetworkStatusService
+  ) {
     var tema = localStorage.getItem('app_theme') ?? 'light';
-    document.body.classList.toggle('dark', tema === 'dark');
+
+    document.body.classList.toggle(
+      'dark',
+      tema === 'dark'
+    );
+
     defineCustomElements(window);
   }
 
@@ -20,7 +28,4 @@ export class AppComponent {
     alert('Logout berhasil!');
   }
 
-  /*toggleDarkMode(event: any) {
-    document.body.classList.toggle('dark', event.detail.checked);
-  }*/
 }

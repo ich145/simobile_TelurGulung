@@ -19,6 +19,25 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <!-- Indikator koneksi -->
+  <div
+    *ngIf="isOnline"
+    class="ion-padding"
+    style="background: #d4edda; color: #155724;">
+
+    <ion-icon name="wifi"></ion-icon>
+    Internet Terhubung
+  </div>
+
+  <div
+    *ngIf="!isOnline"
+    class="ion-padding"
+    style="background: #f8d7da; color: #721c24;">
+
+    <ion-icon name="cloud-offline"></ion-icon>
+    Mode Offline - Menampilkan Cache Produk
+  </div>
+
   <ion-button expand="block" (click)="goToAddProduct()">
     Tambah Produk
   </ion-button>
@@ -30,7 +49,10 @@
   </div>
 
   <!-- Error -->
-  <div *ngIf="!isLoading && errorMessage" class="ion-text-center ion-padding">
+  <div
+    *ngIf="!isLoading && errorMessage"
+    class="ion-text-center ion-padding">
+
     <ion-text color="danger">
       <p>{{ errorMessage }}</p>
     </ion-text>

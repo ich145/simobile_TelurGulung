@@ -1,9 +1,15 @@
 
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  OnDestroy
+} from '@angular/core';
 import { ProductService } from '../../services/product.services';
 import { Product } from '../../models/product.model';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { NetworkStatusService } from '../../services/network-status.service';
 
 @Component({
   selector: 'app-product-list',
@@ -11,10 +17,22 @@ import { finalize } from 'rxjs';
   styleUrls: ['./product-list.page.scss'],
   standalone: false,
 })
-export class ProductListPage implements OnInit {
+export class ProductListPage implements OnInit, OnDestroy {
+  isOnline = navigator.onLine;
+
   allProducts: Product[] = [];
   filteredProducts: Product[] = [];
   searchTerm: string = '';
+
+  private onlineHandler = () => {
+    this.isOnline = true;
+    this.cdr.markForCheck();
+  };
+
+  private offlineHandler = () => {
+    this.isOnline = false;
+    this.cdr.markForCheck();
+  };
 
   // Status loading dan error
   isLoading: boolean = false;
@@ -24,6 +42,7 @@ export class ProductListPage implements OnInit {
     private productService: ProductService,
     private router: Router,
     private cdr: ChangeDetectorRef,
+    private networkStatus: NetworkStatusService
   ) {}
 
   goToDetail(product: Product) {
@@ -36,6 +55,28 @@ export class ProductListPage implements OnInit {
 
   ngOnInit() {
     this.loadProducts();
+
+    window.addEventListener(
+      'online',
+      this.onlineHandler
+    );
+
+    window.addEventListener(
+      'offline',
+      this.offlineHandler
+    );
+  }
+
+  ngOnDestroy() {
+    window.removeEventListener(
+      'online',
+      this.onlineHandler
+    );
+
+    window.removeEventListener(
+      'offline',
+      this.offlineHandler
+    );
   }
 
   ionViewWillEnter() {
