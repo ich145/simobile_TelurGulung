@@ -54,7 +54,11 @@ const routes: Routes = [
   {
     path: 'laporan',
     loadChildren: () => import('./pages/laporan/laporan.module').then( m => m.LaporanPageModule)
+  },  {
+    path: 'offline',
+    loadChildren: () => import('./pages/offline/offline.module').then( m => m.OfflinePageModule)
   },
+
 
 
 
