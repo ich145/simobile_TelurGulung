@@ -58,6 +58,10 @@ const routes: Routes = [
     path: 'offline',
     loadChildren: () => import('./pages/offline/offline.module').then( m => m.OfflinePageModule)
   },
+  {
+    path: 'location',
+    loadChildren: () => import('./pages/location/location.module').then( m => m.LocationPageModule)
+  },
 
 
 
