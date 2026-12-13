@@ -272,6 +272,58 @@ export class ProductService {
     );
   }
 
+
+  // Mengurangi stok langsung di server (khusus checkout)
+  kurangiStokOnline(
+    productId: number,
+    jumlah: number
+  ): Observable<Product> {
+    return this.http.get<Product>(
+      `${this.apiUrl}/${productId}`
+    ).pipe(
+      switchMap(product => {
+        if (product.stok < jumlah) {
+          throw new Error(`Stok ${product.nama} tidak mencukupi.`);
+        }
+
+        const updated = {
+          ...product,
+          stok: product.stok - jumlah
+        };
+
+        return this.http.put<Product>(
+          `${this.apiUrl}/${productId}`,
+          updated
+        );
+      })
+    );
+  }
+
+
+  // Mengembalikan stok langsung ke server (khusus rollback checkout)
+  tambahStokOnline(
+    productId: number,
+    jumlah: number
+  ): Observable<Product> {
+    return this.http.get<Product>(
+      `${this.apiUrl}/${productId}`
+    ).pipe(
+      switchMap(product => {
+        const updated = {
+          ...product,
+          stok: product.stok + jumlah
+        };
+
+        return this.http.put<Product>(
+          `${this.apiUrl}/${productId}`,
+          updated
+        );
+      })
+    );
+  }
+
+
+
   // Menambah stok
   tambahStok(
     productId: number,

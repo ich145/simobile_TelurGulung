@@ -20,7 +20,7 @@ export class CartPage {
     private transactionService: TransactionService,
     private productService: ProductService,
     private cdr: ChangeDetectorRef,
-  ) { }
+  ) {}
 
   ionViewWillEnter() {
     this.cdr.detectChanges();
@@ -47,34 +47,116 @@ export class CartPage {
   }
 
   checkout() {
-    var items = this.cartService.getCartItems();
+    if (this.isLoading) return;
+
+    var items = this.cartService.getCartItems().map((item) => ({
+      ...item,
+      product: { ...item.product },
+    }));
+
     if (items.length === 0) {
       return;
     }
-    if (this.namaPelanggan === '') {
+
+    if (this.namaPelanggan.trim() === '') {
       alert('Nama pelanggan wajib diisi.');
       return;
     }
+
     var total = this.cartService.getTotal();
+    var stokBerhasilDikurangi: CartItem[] = [];
 
     this.isLoading = true;
-    this.transactionService.addTransaction(items, total, { nama: this.namaPelanggan, noHp: this.noHpPelanggan }).subscribe({
-      next: () => {
-        for (var i = 0; i < items.length; i++) {
-          this.productService.kurangiStok(items[i].product.id, items[i].quantity).subscribe();
-        }
-        this.cartService.clearCart();
+    this.cdr.markForCheck();
+
+    // Mengembalikan stok jika checkout gagal
+    const rollbackStok = (index: number) => {
+      if (index < 0) {
         this.isLoading = false;
         this.cdr.markForCheck();
-        this.namaPelanggan = '';
-        this.noHpPelanggan = '';
-        alert('Transaksi berhasil disimpan!');
-      },
-      error: () => {
-        this.isLoading = false;
-        this.cdr.markForCheck();
-        alert('Checkout gagal. Periksa koneksi lalu coba lagi.');
-      },
-    });
+
+        alert('Checkout gagal. Stok berhasil dikembalikan.');
+        return;
+      }
+
+      var item = stokBerhasilDikurangi[index];
+
+      this.productService
+        .tambahStokOnline(item.product.id, item.quantity)
+        .subscribe({
+          next: () => {
+            rollbackStok(index - 1);
+          },
+          error: (error) => {
+            console.error('Rollback gagal:', error);
+
+            this.isLoading = false;
+            this.cdr.markForCheck();
+
+            alert(
+              'Checkout gagal. Ada stok yang gagal dikembalikan. Periksa stok di server.',
+            );
+          },
+        });
+    };
+
+    // Mengurangi stok produk satu per satu
+    const kurangiStok = (index: number) => {
+      // Semua stok berhasil dikurangi
+      if (index >= items.length) {
+        // Simpan transaksi ke server
+        this.transactionService
+          .addTransaction(items, total, {
+            nama: this.namaPelanggan.trim(),
+            noHp: this.noHpPelanggan,
+          })
+          .subscribe({
+            next: () => {
+              this.cartService.clearCart();
+
+              this.namaPelanggan = '';
+              this.noHpPelanggan = '';
+
+              this.isLoading = false;
+              this.cdr.markForCheck();
+
+              alert('Transaksi berhasil disimpan!');
+            },
+            error: (error) => {
+              console.error('Gagal menyimpan transaksi:', error);
+              rollbackStok(stokBerhasilDikurangi.length - 1);
+            },
+          });
+
+        return;
+      }
+
+      var item = items[index];
+
+      this.productService
+        .kurangiStokOnline(item.product.id, item.quantity)
+        .subscribe({
+          next: () => {
+            stokBerhasilDikurangi.push(item);
+
+            // Lanjut ke produk berikutnya
+            kurangiStok(index + 1);
+          },
+          error: (error) => {
+            console.error('Gagal mengurangi stok:', error);
+
+            if (stokBerhasilDikurangi.length === 0) {
+              this.isLoading = false;
+              this.cdr.markForCheck();
+              alert('Checkout gagal. Stok produk tidak mencukupi.');
+            } else {
+              rollbackStok(stokBerhasilDikurangi.length - 1);
+            }
+          },
+        });
+    };
+
+    // Mulai proses checkout
+    kurangiStok(0);
   }
 }
