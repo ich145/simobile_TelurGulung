@@ -34,6 +34,9 @@ export class AppComponent {
       if (isOnline && this.router.url === '/offline') {
         this.router.navigateByUrl('/home');
       }
+      else if (!isOnline && this.router.url !== '/offline') {
+        this.router.navigateByUrl('/offline');
+      }
 
     });
   }
