@@ -49,9 +49,11 @@ export class LocationPage implements OnInit {
 
     // Membuat icon marker
     var markerIcon = L.icon({
-      iconUrl: 'https://toppng.com/uploads/preview/in-location-map-icon-navigation-symbol-ma-google-maps-marker-blue-11562916561qaf3tyejum.png',
-      iconSize: [50, 50],
-      iconAnchor: [25, 50],
+      iconUrl: /*'https://toppng.com/uploads/preview/in-location-map-icon-navigation-symbol-ma-google-maps-marker-blue-11562916561qaf3tyejum.png'*/
+      'assets/marker-icon.png',
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
     });
 
     // Marker UBAYA Tenggilis
