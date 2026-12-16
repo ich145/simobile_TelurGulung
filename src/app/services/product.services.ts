@@ -24,12 +24,17 @@ import {
 })
 export class ProductService {
 
-  private apiUrl = 'http://localhost:3000/products';
+  private apiUrl = this.getApiUrl();
 
   constructor(
     private http: HttpClient,
     private offlineDB: OfflineStorageService
   ) {}
+
+  private getApiUrl(): string {
+    const hostname = window.location.hostname;
+    return `http://${hostname}:3000/products`;
+  }
 
   // Mengambil produk dari API atau IndexedDB
   getProducts(): Observable<Product[]> {
@@ -40,12 +45,21 @@ export class ProductService {
 
     return this.http.get<Product[]>(this.apiUrl).pipe(
       switchMap(products =>
-        from(this.offlineDB.saveProducts(products)).pipe(
+        from(
+          this.offlineDB.saveProducts(products).catch(() => undefined)
+        ).pipe(
           map(() => products)
         )
       ),
       catchError(() =>
-        from(this.offlineDB.getProducts())
+        from(this.offlineDB.getProducts()).pipe(
+          map(products => {
+            if (products.length === 0) {
+              throw new Error('Tidak ada produk tersimpan di cache');
+            }
+            return products;
+          })
+        )
       )
     );
   }
@@ -66,7 +80,9 @@ export class ProductService {
 
     return this.http.get<Product>(`${this.apiUrl}/${id}`).pipe(
       switchMap(product =>
-        from(this.offlineDB.saveProduct(product)).pipe(
+        from(
+          this.offlineDB.saveProduct(product).catch(() => undefined)
+        ).pipe(
           map(() => product)
         )
       ),

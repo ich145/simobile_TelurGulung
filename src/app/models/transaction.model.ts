@@ -7,7 +7,7 @@ export interface Pelanggan {
 
 export interface Transaction {
     id: number;
-    tanggal: Date;
+    tanggal: string;
     pelanggan?: Pelanggan;
     items: CartItem[];
     total: number;

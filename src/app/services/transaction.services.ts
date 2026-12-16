@@ -10,9 +10,14 @@ import { CartItem } from '../models/cart-item.model';
 })
 export class TransactionService {
 
-  private apiUrl = 'http://localhost:3000/transactions';
+  private apiUrl = this.getApiUrl();
 
   constructor(private http: HttpClient) {}
+
+  private getApiUrl(): string {
+    const hostname = window.location.hostname;
+    return `http://${hostname}:3000/transactions`;
+  }
 
   // Mengambil semua transaksi
   getTransactions(): Observable<Transaction[]> {
@@ -97,7 +102,7 @@ export class TransactionService {
   }
 
   // Format tanggal
-  formatTanggal(tanggal: Date): string {
+  formatTanggal(tanggal: string): string {
     const d = new Date(tanggal);
 
     const opsi: Intl.DateTimeFormatOptions = {

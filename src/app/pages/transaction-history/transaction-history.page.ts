@@ -54,7 +54,7 @@ export class TransactionHistoryPage implements OnInit {
       });
   }
 
-  formatTanggal(tanggal: Date): string {
+  formatTanggal(tanggal: string): string {
     return this.transactionService.formatTanggal(tanggal);
   }
 }

@@ -52,7 +52,7 @@ export class TransactionDetailPage implements OnInit {
     });
   }
 
-  formatTanggal(tanggal?: Date): string {
+  formatTanggal(tanggal?: string): string {
     if (!tanggal) {
       return '-';
     }

@@ -5,7 +5,8 @@
   "homepage": "https://ionicframework.com/",
   "scripts": {
     "ng": "ng",
-    "start": "ionic serve --port 8100",
+    "start": "ionic serve --host 0.0.0.0 --port 8100",
+    "server": "json-server --watch backend/db.json --host 0.0.0.0 --port 3000",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

@@ -250,11 +250,14 @@ export class ProductFormPage implements OnInit, OnDestroy {
     try {
       const image = await Camera.getPhoto({
         quality: 40,
-        resultType: CameraResultType.Base64,
+        resultType: CameraResultType.DataUrl,
         source: CameraSource.Camera,
       });
-      var base64Image = 'data:image/png;base64,' + image.base64String;
-      this.productForm.patchValue({ urlGambar: base64Image });
+      if (!image.dataUrl) {
+        throw new Error('Kamera tidak mengembalikan data gambar.');
+      }
+
+      this.productForm.patchValue({ urlGambar: image.dataUrl });
       this.cdr.markForCheck();
     } catch (error) {
       console.error('Gagal mengambil foto:', error);
