@@ -5,7 +5,8 @@ import {
   Observable,
   from,
   of,
-  firstValueFrom
+  firstValueFrom,
+  throwError
 } from 'rxjs';
 import {
   map,
@@ -72,12 +73,15 @@ export class ProductService {
   getProducts(): Observable<Product[]> {
 
     if (!navigator.onLine) {
-      return from(this.offlineDB.getProducts());
+      return from(this.offlineDB.getProducts()).pipe(
+        map(products => products.map(product => this.normalizeProduct(product)))
+      );
     }
 
-    return this.http.get<Product[]>(
+    return this.http.get<unknown[]>(
       `${this.apiUrl}/simobile_products.php`
     ).pipe(
+      map(products => products.map(product => this.normalizeProduct(product))),
       switchMap(products =>
         from(
           this.offlineDB.saveProducts(products).catch(() => undefined)
@@ -87,6 +91,7 @@ export class ProductService {
       ),
       catchError(() =>
         from(this.offlineDB.getProducts()).pipe(
+          map(products => products.map(product => this.normalizeProduct(product))),
           map(products => {
             if (products.length === 0) {
               throw new Error('Tidak ada produk tersimpan di cache');
@@ -141,7 +146,9 @@ export class ProductService {
     if (!navigator.onLine) {
       return from(this.offlineDB.getProducts()).pipe(
         map(products => {
-          const product = products.find(p => p.id === id);
+          const product = products
+            .map(item => this.normalizeProduct(item))
+            .find(p => p.id === id);
 
           if (!product) {
             throw new Error('Produk tidak ditemukan di cache');
@@ -154,7 +161,9 @@ export class ProductService {
 
     return this.getProducts().pipe(
       map(products => {
-        const product = products.find(p => p.id === id);
+        const product = products
+          .map(item => this.normalizeProduct(item))
+          .find(p => p.id === id);
 
         if (!product) {
           throw new Error('Produk tidak ditemukan');
@@ -229,6 +238,7 @@ export class ProductService {
       `${this.apiUrl}/new_product.php`,
       product
     ).pipe(
+      map(saved => this.normalizeProduct(saved)),
       switchMap(saved =>
         from(this.offlineDB.getProducts()).pipe(
           switchMap(products =>
@@ -239,7 +249,28 @@ export class ProductService {
           ),
           map(() => saved)
         )
-      )
+      ),
+      catchError(error => {
+        if (error.status !== 0) {
+          return throwError(() => error);
+        }
+
+        console.warn('Server tidak tersedia, menyimpan produk offline:', error);
+        const offlineProduct = {
+          ...product,
+          id: -Date.now()
+        };
+
+        return from(this.offlineDB.saveProduct(offlineProduct)).pipe(
+          switchMap(() =>
+            this.offlineDB.addToQueue({
+              action: 'add',
+              product: offlineProduct
+            })
+          ),
+          map(() => offlineProduct)
+        );
+      })
     );
   }
 
@@ -300,6 +331,7 @@ export class ProductService {
       `${this.apiUrl}/update_product.php?id=${product.id}`,
       product
     ).pipe(
+      map(saved => this.normalizeProduct(saved)),
       switchMap(saved =>
         from(this.offlineDB.saveProduct(saved)).pipe(
           map(() => saved)
@@ -377,7 +409,28 @@ export class ProductService {
     ).pipe(
       switchMap(() =>
         from(this.offlineDB.deleteProduct(id))
-      )
+      ),
+      catchError(error => {
+        console.warn('Server tidak tersedia, menghapus produk dari antrean offline:', error);
+        return from(this.offlineDB.getProducts()).pipe(
+          switchMap(products => {
+            const product = products.find(p => p.id === id);
+            if (!product) {
+              throw new Error('Produk tidak ditemukan');
+            }
+
+            return from(this.offlineDB.deleteProduct(id)).pipe(
+              switchMap(() =>
+                this.offlineDB.addToQueue({
+                  action: 'delete',
+                  product
+                })
+              )
+            );
+          }),
+          map(() => undefined)
+        );
+      })
     );
   }
 
@@ -472,12 +525,13 @@ export class ProductService {
               newProduct
             )
           );
+          const normalizedSaved = this.normalizeProduct(saved);
 
           // Mengganti ID sementara dengan ID asli server
-          idMapping[id] = saved.id;
+          idMapping[id] = normalizedSaved.id;
 
           await this.offlineDB.deleteProduct(id);
-          await this.offlineDB.saveProduct(saved);
+          await this.offlineDB.saveProduct(normalizedSaved);
         }
 
         else if (item.action === 'update') {
@@ -501,7 +555,7 @@ export class ProductService {
             )
           );
 
-          await this.offlineDB.saveProduct(saved);
+          await this.offlineDB.saveProduct(this.normalizeProduct(saved));
         }
 
         else if (item.action === 'delete') {
@@ -539,7 +593,9 @@ export class ProductService {
           )
         );
 
-        await this.offlineDB.saveProducts(products);
+        await this.offlineDB.saveProducts(
+          products.map(product => this.normalizeProduct(product))
+        );
 
       } catch (error) {
         console.error('Gagal memperbarui cache:', error);
@@ -613,6 +669,7 @@ export class ProductService {
           `${this.apiUrl}/update_product.php?id=${productId}`,
           updated
         ).pipe(
+          map(saved => this.normalizeProduct(saved)),
           switchMap(saved =>
             from(this.offlineDB.saveProduct(saved)).pipe(
               map(() => saved)
@@ -663,6 +720,7 @@ export class ProductService {
           `${this.apiUrl}/update_product.php?id=${productId}`,
           updated
         ).pipe(
+          map(saved => this.normalizeProduct(saved)),
           switchMap(saved =>
             from(this.offlineDB.saveProduct(saved)).pipe(
               map(() => saved)
@@ -689,6 +747,20 @@ export class ProductService {
         return this.updateProduct(updated);
       })
     );
+  }
+
+  private normalizeProduct(product: unknown): Product {
+    const value = (product ?? {}) as any;
+
+    return {
+      id: Number(value.id),
+      nama: String(value.nama ?? ''),
+      kategori: String(value.kategori ?? ''),
+      hargaBeli: Number(value.hargaBeli ?? value.harga_beli ?? 0),
+      hargaJual: Number(value.hargaJual ?? value.harga_jual ?? 0),
+      stok: Number(value.stok ?? 0),
+      urlGambar: String(value.urlGambar ?? value.url_gambar ?? '')
+    };
   }
 
   getNextId(): Observable<number> {

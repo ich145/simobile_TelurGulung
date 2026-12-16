@@ -1,6 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { Product } from '../models/product.model';
+import { Transaction } from '../models/transaction.model';
 
 export interface SyncQueueItem {
   id?: number;
@@ -14,7 +15,7 @@ export interface SyncQueueItem {
 export class OfflineStorageService {
 
   private dbName = 'SIMOBILE_DB';
-  private dbVersion = 1;
+  private dbVersion = 2;
 
   private openDB(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
@@ -36,6 +37,12 @@ export class OfflineStorageService {
           db.createObjectStore('syncQueue', {
             keyPath: 'id',
             autoIncrement: true
+          });
+        }
+
+        if (!db.objectStoreNames.contains('transactions')) {
+          db.createObjectStore('transactions', {
+            keyPath: 'id'
           });
         }
       };
@@ -105,27 +112,44 @@ export class OfflineStorageService {
     return new Promise((resolve, reject) => {
       const tx = db.transaction('syncQueue', 'readwrite');
       const store = tx.objectStore('syncQueue');
+      const request = store.getAll();
 
-      if (item.action === 'update') {
-        const request = store.getAll();
+      request.onsuccess = () => {
+        const queue = request.result as SyncQueueItem[];
+        const productId = item.product.id;
+        const related = queue.filter(queued => queued.product.id === productId);
 
-        request.onsuccess = () => {
-          const queuedForProduct = request.result.filter(
-            queuedItem => queuedItem.product.id === item.product.id
-          );
-          const lastQueuedItem = queuedForProduct[queuedForProduct.length - 1];
-
-          if (lastQueuedItem?.action === 'update' && lastQueuedItem.id !== undefined) {
-            store.put({ ...item, id: lastQueuedItem.id });
-          } else {
-            store.add(item);
-          }
+        const removeRelated = () => {
+          related.forEach(queued => {
+            if (queued.id !== undefined) {
+              store.delete(queued.id);
+            }
+          });
         };
 
-        request.onerror = () => reject(request.error);
-      } else {
-        store.add(item);
-      }
+        if (item.action === 'delete' && productId < 0) {
+          removeRelated();
+        } else if (item.action === 'update') {
+          const pendingAdd = related.find(queued => queued.action === 'add');
+          if (pendingAdd) {
+            removeRelated();
+            store.add({
+              action: 'add',
+              product: item.product
+            });
+          } else {
+            removeRelated();
+            store.add(item);
+          }
+        } else if (item.action === 'delete') {
+          removeRelated();
+          store.add(item);
+        } else {
+          store.add(item);
+        }
+      };
+
+      request.onerror = () => reject(request.error);
 
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -150,6 +174,33 @@ export class OfflineStorageService {
     return new Promise((resolve, reject) => {
       const tx = db.transaction('syncQueue', 'readwrite');
       tx.objectStore('syncQueue').delete(id);
+
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async getTransactions(): Promise<Transaction[]> {
+    const db = await this.openDB();
+
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('transactions', 'readonly');
+      const request = tx.objectStore('transactions').getAll();
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async saveTransactions(transactions: Transaction[]): Promise<void> {
+    const db = await this.openDB();
+
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('transactions', 'readwrite');
+      const store = tx.objectStore('transactions');
+
+      store.clear();
+      transactions.forEach(transaction => store.put(transaction));
 
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);

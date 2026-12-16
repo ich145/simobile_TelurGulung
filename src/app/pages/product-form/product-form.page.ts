@@ -169,13 +169,19 @@ export class ProductFormPage implements OnInit, OnDestroy {
           };
 
           this.productService.addProduct(newProduct).subscribe({
-            next: () => {
+            next: (savedProduct) => {
               console.log('Produk berhasil ditambahkan');
+              alert(
+                savedProduct.id < 0
+                  ? 'Produk disimpan offline dan menunggu sinkronisasi.'
+                  : 'Produk berhasil ditambahkan!'
+              );
               this.cdr.markForCheck();
               this.router.navigate(['/product-list']);
             },
             error: (error) => {
               console.error('Gagal menambahkan produk:', error);
+              alert('Gagal menambahkan produk ke server. Periksa koneksi dan coba lagi.');
             },
           });
         },
