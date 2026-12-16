@@ -24,19 +24,23 @@ import {
 })
 export class ProductService {
 
-  private apiUrl = this.getApiUrl();
+  //private apiUrl = this.getApiUrl();
+  private apiUrl = 'https://ubaya.fun/hybrid/160424088';
 
   constructor(
     private http: HttpClient,
     private offlineDB: OfflineStorageService
-  ) {}
+  ) { }
 
+  /*
   private getApiUrl(): string {
     const hostname = window.location.hostname;
     return `http://${hostname}:3000/products`;
   }
+  */
 
   // Mengambil produk dari API atau IndexedDB
+  /*
   getProducts(): Observable<Product[]> {
 
     if (!navigator.onLine) {
@@ -63,8 +67,39 @@ export class ProductService {
       )
     );
   }
+  */
+
+  getProducts(): Observable<Product[]> {
+
+    if (!navigator.onLine) {
+      return from(this.offlineDB.getProducts());
+    }
+
+    return this.http.get<Product[]>(
+      `${this.apiUrl}/simobile_products.php`
+    ).pipe(
+      switchMap(products =>
+        from(
+          this.offlineDB.saveProducts(products).catch(() => undefined)
+        ).pipe(
+          map(() => products)
+        )
+      ),
+      catchError(() =>
+        from(this.offlineDB.getProducts()).pipe(
+          map(products => {
+            if (products.length === 0) {
+              throw new Error('Tidak ada produk tersimpan di cache');
+            }
+            return products;
+          })
+        )
+      )
+    );
+  }
 
   // Mengambil satu produk
+  /*
   getProductById(id: number): Observable<Product> {
     if (!navigator.onLine) {
       return from(this.offlineDB.getProducts()).pipe(
@@ -99,8 +134,39 @@ export class ProductService {
       )
     );
   }
+  */
+
+  getProductById(id: number): Observable<Product> {
+
+    if (!navigator.onLine) {
+      return from(this.offlineDB.getProducts()).pipe(
+        map(products => {
+          const product = products.find(p => p.id === id);
+
+          if (!product) {
+            throw new Error('Produk tidak ditemukan di cache');
+          }
+
+          return product;
+        })
+      );
+    }
+
+    return this.getProducts().pipe(
+      map(products => {
+        const product = products.find(p => p.id === id);
+
+        if (!product) {
+          throw new Error('Produk tidak ditemukan');
+        }
+
+        return product;
+      })
+    );
+  }
 
   // Menambahkan produk
+  /*
   addProduct(product: Product): Observable<Product> {
 
     if (!navigator.onLine) {
@@ -136,8 +202,49 @@ export class ProductService {
       )
     );
   }
+  */
+
+  addProduct(product: Product): Observable<Product> {
+
+    if (!navigator.onLine) {
+      const offlineProduct = {
+        ...product,
+        id: -Date.now()
+      };
+
+      return from(
+        this.offlineDB.saveProduct(offlineProduct)
+      ).pipe(
+        switchMap(() =>
+          this.offlineDB.addToQueue({
+            action: 'add',
+            product: offlineProduct
+          })
+        ),
+        map(() => offlineProduct)
+      );
+    }
+
+    return this.http.post<Product>(
+      `${this.apiUrl}/new_product.php`,
+      product
+    ).pipe(
+      switchMap(saved =>
+        from(this.offlineDB.getProducts()).pipe(
+          switchMap(products =>
+            from(this.offlineDB.saveProducts([
+              ...products.filter(p => p.id !== saved.id),
+              saved
+            ]))
+          ),
+          map(() => saved)
+        )
+      )
+    );
+  }
 
   // Mengubah produk
+  /*
   updateProduct(product: Product): Observable<Product> {
 
     const saveOffline = () =>
@@ -170,8 +277,43 @@ export class ProductService {
       })
     );
   }
+  */
+
+  updateProduct(product: Product): Observable<Product> {
+
+    const saveOffline = () =>
+      from(this.offlineDB.saveProduct(product)).pipe(
+        switchMap(() =>
+          this.offlineDB.addToQueue({
+            action: 'update',
+            product
+          })
+        ),
+        map(() => product)
+      );
+
+    if (!navigator.onLine) {
+      return saveOffline();
+    }
+
+    return this.http.put<Product>(
+      `${this.apiUrl}/update_product.php?id=${product.id}`,
+      product
+    ).pipe(
+      switchMap(saved =>
+        from(this.offlineDB.saveProduct(saved)).pipe(
+          map(() => saved)
+        )
+      ),
+      catchError(error => {
+        console.warn('Server tidak tersedia, menyimpan offline:', error);
+        return saveOffline();
+      })
+    );
+  }
 
   // Menghapus produk
+  /*
   deleteProduct(id: number): Observable<void> {
 
     if (!navigator.onLine) {
@@ -204,8 +346,43 @@ export class ProductService {
       )
     );
   }
+  */
+
+  deleteProduct(id: number): Observable<void> {
+
+    if (!navigator.onLine) {
+      return from(this.offlineDB.getProducts()).pipe(
+        switchMap(products => {
+          const product = products.find(p => p.id === id);
+
+          if (!product) {
+            throw new Error('Produk tidak ditemukan');
+          }
+
+          return from(this.offlineDB.deleteProduct(id)).pipe(
+            switchMap(() =>
+              this.offlineDB.addToQueue({
+                action: 'delete',
+                product
+              })
+            )
+          );
+        }),
+        map(() => undefined)
+      );
+    }
+
+    return this.http.delete<void>(
+      `${this.apiUrl}/delete_product.php?id=${id}`
+    ).pipe(
+      switchMap(() =>
+        from(this.offlineDB.deleteProduct(id))
+      )
+    );
+  }
 
   // Sinkronisasi antrean saat online
+  /*
   async syncPendingChanges(): Promise<void> {
 
     if (!navigator.onLine) return;
@@ -269,6 +446,106 @@ export class ProductService {
       }
     }
   }
+  */
+
+  async syncPendingChanges(): Promise<void> {
+
+    if (!navigator.onLine) return;
+
+    const queue = await this.offlineDB.getQueue();
+
+    // Menyimpan hubungan ID sementara dengan ID server
+    const idMapping: { [key: number]: number } = {};
+
+    for (const item of queue) {
+
+      if (item.id === undefined) continue;
+
+      try {
+        if (item.action === 'add') {
+
+          const { id, ...newProduct } = item.product;
+
+          const saved = await firstValueFrom(
+            this.http.post<Product>(
+              `${this.apiUrl}/new_product.php`,
+              newProduct
+            )
+          );
+
+          // Mengganti ID sementara dengan ID asli server
+          idMapping[id] = saved.id;
+
+          await this.offlineDB.deleteProduct(id);
+          await this.offlineDB.saveProduct(saved);
+        }
+
+        else if (item.action === 'update') {
+
+          let productId = item.product.id;
+
+          // Memeriksa apakah produk memiliki ID sementara
+          if (idMapping[productId] !== undefined) {
+            productId = idMapping[productId];
+          }
+
+          const updatedProduct = {
+            ...item.product,
+            id: productId
+          };
+
+          const saved = await firstValueFrom(
+            this.http.put<Product>(
+              `${this.apiUrl}/update_product.php?id=${productId}`,
+              updatedProduct
+            )
+          );
+
+          await this.offlineDB.saveProduct(saved);
+        }
+
+        else if (item.action === 'delete') {
+
+          let productId = item.product.id;
+
+          // Memeriksa apakah produk memiliki ID sementara
+          if (idMapping[productId] !== undefined) {
+            productId = idMapping[productId];
+          }
+
+          if (productId > 0) {
+            await firstValueFrom(
+              this.http.delete(
+                `${this.apiUrl}/delete_product.php?id=${productId}`
+              )
+            );
+          }
+        }
+
+        await this.offlineDB.removeFromQueue(item.id);
+
+      } catch (error) {
+        console.error('Sinkronisasi gagal:', error);
+        break;
+      }
+    }
+
+    // Perbarui cache dari server setelah antrean diproses
+    if (navigator.onLine) {
+      try {
+        const products = await firstValueFrom(
+          this.http.get<Product[]>(
+            `${this.apiUrl}/simobile_products.php`
+          )
+        );
+
+        await this.offlineDB.saveProducts(products);
+
+      } catch (error) {
+        console.error('Gagal memperbarui cache:', error);
+      }
+    }
+  }
 
   // Mengurangi stok
   kurangiStok(
@@ -288,8 +565,8 @@ export class ProductService {
     );
   }
 
-
   // Mengurangi stok langsung di server (khusus checkout)
+  /*
   kurangiStokOnline(
     productId: number,
     jumlah: number
@@ -314,9 +591,40 @@ export class ProductService {
       })
     );
   }
+  */
 
+  kurangiStokOnline(
+    productId: number,
+    jumlah: number
+  ): Observable<Product> {
+
+    return this.getProductById(productId).pipe(
+      switchMap(product => {
+        if (product.stok < jumlah) {
+          throw new Error(`Stok ${product.nama} tidak mencukupi.`);
+        }
+
+        const updated = {
+          ...product,
+          stok: product.stok - jumlah
+        };
+
+        return this.http.put<Product>(
+          `${this.apiUrl}/update_product.php?id=${productId}`,
+          updated
+        ).pipe(
+          switchMap(saved =>
+            from(this.offlineDB.saveProduct(saved)).pipe(
+              map(() => saved)
+            )
+          )
+        );
+      })
+    );
+  }
 
   // Mengembalikan stok langsung ke server (khusus rollback checkout)
+  /*
   tambahStokOnline(
     productId: number,
     jumlah: number
@@ -337,8 +645,33 @@ export class ProductService {
       })
     );
   }
+  */
 
+  tambahStokOnline(
+    productId: number,
+    jumlah: number
+  ): Observable<Product> {
 
+    return this.getProductById(productId).pipe(
+      switchMap(product => {
+        const updated = {
+          ...product,
+          stok: product.stok + jumlah
+        };
+
+        return this.http.put<Product>(
+          `${this.apiUrl}/update_product.php?id=${productId}`,
+          updated
+        ).pipe(
+          switchMap(saved =>
+            from(this.offlineDB.saveProduct(saved)).pipe(
+              map(() => saved)
+            )
+          )
+        );
+      })
+    );
+  }
 
   // Menambah stok
   tambahStok(
