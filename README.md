@@ -147,7 +147,7 @@ Konfigurasi alamat API dapat dilihat pada file `src/app/services/product.service
    * **Laptop (Chrome / Edge):** Klik ikon install di sisi kanan address bar, lalu pilih Install.
    * **HP Android (Chrome):** Buka menu titik tiga di pojok kanan atas, lalu pilih Install app atau Tambahkan ke layar utama.
 
-## Menjalankan Aplikasi (Panduan Halaman)
+## Menjalankan Aplikasi 
 
 * **Halaman Dashboard**
   Pada halaman dashboard terdapat navigasi ke halaman dashboard, produk, transaksi, dan profil. Halaman ini berfungsi untuk melihat ringkasan penjualan pada hari ini serta menyediakan tombol pintasan menuju halaman Laporan dan Lokasi Cabang.
